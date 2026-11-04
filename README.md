@@ -173,6 +173,30 @@ Implemented components:
 4. Promtail collects container logs and sends them to Loki.
 5. Grafana queries Loki to explore collected logs.
 
+## Nomad Deployment
+
+Start a local Nomad development agent:
+
+```bash
+nomad agent -dev
+```
+Validate the Nomad job:
+
+```bash
+nomad job validate nomad/nginx-app.nomad.hcl
+```
+Deploy the application:
+```bash
+nomad job run nomad/nginx-app.nomad.hcl
+```
+Check deployment status:
+```bash
+nomad job status nginx-app
+```
+Check the application health endpoint using the host port shown in the allocation status:
+```bash
+curl http://127.0.0.1:<HOST_PORT>/healthz
+```
 ## Evidence
 
 Capture screenshots of the healthy Nomad allocation, the `/healthz` response, Grafana Explore logs, and the GitHub Actions result. Store them in a project evidence folder if required by the assessment.
@@ -185,9 +209,20 @@ If port `8080` is already in use, stop the existing container or use another ava
 
 If the health check fails, verify that the container is running and that the `/healthz` endpoint returns HTTP 200.
 
-## Known Limitations
 
-Nomad deployment and centralized observability using Loki, Promtail, and Grafana are remaining components of the final assessment.
+## Deployment and Monitoring Status
+
+Nomad deployment and centralized observability have been implemented and verified locally.
+
+- Nomad job: `nginx-app`
+- Allocation status: `running`
+- Deployment health: `healthy`
+- NGINX health endpoint: `/healthz`
+- Promtail: Collects Docker container logs
+- Loki: Stores and serves application logs
+- Grafana: Provides log exploration through Loki
+
+The deployment was tested using a local Nomad development agent. This is a local assessment environment, not a production deployment.
 
 ## Project Repository
 
