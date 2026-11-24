@@ -4,20 +4,28 @@
 
 ## Project Description
 
-This project demonstrates a complete DevOps workflow for a containerized NGINX web application.
-
-The project covers Linux shell scripting, Docker containerization, GitHub Actions CI/CD, health monitoring, and container image publishing using GitHub Container Registry.
+This project demonstrates a DevOps workflow for a containerized NGINX web application using Docker, GitHub Actions, Nomad, and centralized log monitoring.
 
 ## Technologies Used
 
-- Git
-- GitHub
-- Linux Shell Scripting
-- Docker
-- NGINX
+- Git and GitHub
+- Linux and Shell Scripting
+- Docker and NGINX
 - GitHub Actions
 - GitHub Container Registry (GHCR)
+- HashiCorp Nomad
+- Promtail, Loki, and Grafana
 - ShellCheck
+
+## Prerequisites
+
+Install or configure the following tools before running the project:
+
+- Git
+- Docker Desktop with WSL integration enabled (for WSL users)
+- HashiCorp Nomad
+- Linux, Ubuntu, or WSL environment
+- Internet access to pull the GHCR image
 
 ## Project Structure
 
@@ -26,208 +34,234 @@ The project covers Linux shell scripting, Docker containerization, GitHub Action
 - `app/Dockerfile` - Docker image configuration
 - `scripts/sysinfo.sh` - System information script
 - `scripts/healthcheck.sh` - Application health check script
-- `.github/workflows/ci.yml` - GitHub Actions CI/CD workflow
+- `nomad/nginx-app.nomad.hcl` - Nomad job configuration
+- `monitoring/` - Loki, Promtail, and Grafana configuration
+- `.github/workflows/ci.yml` - GitHub Actions workflow
+- `docs/screenshots/` - Project evidence screenshots
 
 ## Application Features
 
-The application provides:
-
-- NGINX web server running on port `8080`
+- NGINX web server on port `8080`
 - `/healthz` endpoint for health checking
+- HTTP 404 response for unknown paths
 - Build SHA information
 - Non-root Docker container execution
 - Automated ShellCheck validation
-- Automated Docker image build
-- Automated application testing
+- Docker image build and application testing
 - Automatic image publishing to GHCR
 
-## How to Run
+## Quick Start
+
+Run these commands from the repository root:
+
+```bash
+docker build --build-arg BUILD_SHA=test -t devops-intern-final:test ./app
+docker run -d --name devops-test -p 8085:8080 devops-intern-final:test
+curl http://localhost:8085/healthz
+```
+
+Expected health response:
+
+```text
+healthy
+```
+
+Check the application at `http://localhost:8085/`.
+
+Remove the test container when finished:
+
+```bash
+docker rm -f devops-test
+```
+
+## Additional Commands
 
 ### Linux System Information
 
-Run:
-
-`./scripts/sysinfo.sh`
+```bash
+./scripts/sysinfo.sh
+```
 
 ### Application Health Check
 
-Run:
+```bash
+./scripts/healthcheck.sh
+```
 
-`./scripts/healthcheck.sh`
-
-The default health check URL is:
-
-`http://localhost:8080/healthz`
-
-### Build Docker Image
-
-Run:
-
-`docker build --build-arg BUILD_SHA=test -t devops-intern-final:test ./app`
-
-### Run Docker Container
-
-Run:
-
-`docker run -d --name devops-test -p 8080:8080 devops-intern-final:test`
-
-### Check Application
-
-Open:
-
-`http://localhost:8080/`
-
-### Check Health Endpoint
-
-Open:
-
-`http://localhost:8080/healthz`
-
-Expected response:
-
-`healthy`
+The default URL is `http://localhost:8080/healthz`. Pass a different URL as an argument when using another host port.
 
 ### Check Container User
 
-Run:
-
-`docker inspect --format='{{.Config.User}}' devops-test`
+```bash
+docker inspect --format='{{.Config.User}}' devops-test
+```
 
 Expected output:
 
-`appuser`
+```text
+appuser
+```
 
 ## CI/CD Pipeline
 
-GitHub Actions automatically performs the following steps:
+GitHub Actions automatically performs these steps:
 
-1. Checkout the repository
-2. Run ShellCheck
-3. Build the Docker image
-4. Start the container
-5. Perform health checks
-6. Test the application
-7. Clean up the container
-8. Publish the Docker image to GitHub Container Registry
+1. Checks out the repository.
+2. Runs ShellCheck.
+3. Builds the Docker image.
+4. Starts the container.
+5. Performs health checks and application tests.
+6. Cleans up the test container.
+7. Publishes the image to GitHub Container Registry.
+
+The workflow runs on pushes to `main` and `feature/*` branches and on pull requests targeting `main`.
 
 ## GitHub Container Registry
-
-The Docker image is published to GitHub Container Registry (GHCR).
 
 Image:
 
 `ghcr.io/trusha-manwar/devops-intern-final`
 
-The pipeline creates:
+The workflow publishes two tags:
 
-- Git commit SHA tag
-- `latest` tag
+- Git commit SHA
+- `latest`
 
 ## CI Status
 
-CIhttps://github.com/Trusha-Manwar/devops-intern-final/actions/workflows/ci.yml/badge.svghttps://github.com/Trusha-Manwar/devops-intern-final/actions/workflows/ci.yml
-
-The GitHub Actions workflow runs automatically for pushes to `main` and `feature/*` branches and for pull requests targeting `main`.
+[![CI](https://github.com/Trusha-Manwar/devops-intern-final/actions/workflows/ci.yml/badge.svg)](https://github.com/Trusha-Manwar/devops-intern-final/actions/workflows/ci.yml)
 
 ## Git Workflow
 
-The project follows a feature-branch workflow.
+The project follows a feature-branch workflow:
 
-Typical workflow:
-
-1. Create a feature branch
-2. Make changes
-3. Commit changes
-4. Push the branch
-5. Create a Pull Request
-6. Review and merge into `main`
+1. Create a feature branch.
+2. Make changes.
+3. Commit changes using conventional commit messages.
+4. Push the branch.
+5. Create a Pull Request.
+6. Review and merge into `main`.
 
 ## Docker Security
 
-The Docker container is configured to run as a non-root user.
-
-The application files and required NGINX directories are assigned to `appuser`.
-
-## Current Project Status
-
-Implemented components:
-
-- Git and GitHub workflow
-- Feature branch and Pull Request workflow
-- Linux shell scripts and ShellCheck validation
-- Docker containerization and NGINX configuration
-- Application health endpoint (`/healthz`)
-- Non-root container execution
-- GitHub Actions CI
-- GitHub Container Registry publishing
-- `v1.0.0` release/tag
-- Nomad deployment with a healthy application allocation
-- Loki, Promtail and Grafana monitoring stack
-- Log data visible in Grafana Explore
+The Docker container runs as a non-root user named `appuser`. Application files and required NGINX directories are configured for this user.
 
 ## Architecture
 
 1. GitHub Actions validates the project and builds the Docker image.
-2. Nomad runs the containerized NGINX application.
-3. The application exposes `/healthz` for health checks.
-4. Promtail collects container logs and sends them to Loki.
-5. Grafana queries Loki to explore collected logs.
+2. The image is published to GHCR.
+3. Nomad runs the containerized NGINX application.
+4. The application exposes `/healthz` for health checks.
+5. Promtail collects container logs and sends them to Loki.
+6. Grafana queries Loki to explore collected logs.
 
 ## Nomad Deployment
 
-Start a local Nomad development agent:
+Start a local Nomad development agent in a separate terminal and leave it running:
 
 ```bash
 nomad agent -dev
 ```
-Validate the Nomad job:
+
+From the repository root, validate the job:
 
 ```bash
 nomad job validate nomad/nginx-app.nomad.hcl
 ```
-Deploy the application:
+
+Use the current commit SHA as the image tag. Make sure the GitHub Actions workflow has successfully published that SHA tag to GHCR before deploying:
+
 ```bash
-nomad job run nomad/nginx-app.nomad.hcl
+IMAGE_TAG=$(git rev-parse HEAD)
+nomad job run -var="image_tag=$IMAGE_TAG" nomad/nginx-app.nomad.hcl
 ```
+
 Check deployment status:
+
 ```bash
 nomad job status nginx-app
 ```
-Check the application health endpoint using the host port shown in the allocation status:
+
+Find the allocated host port in the allocation details and test the health endpoint:
+
 ```bash
 curl http://127.0.0.1:<HOST_PORT>/healthz
 ```
+
 ## Evidence
 
-Capture screenshots of the healthy Nomad allocation, the `/healthz` response, Grafana Explore logs, and the GitHub Actions result. Store them in a project evidence folder if required by the assessment.
+Project screenshots are stored in `docs/screenshots/`:
+
+- [Project overview](docs/screenshots/project-evidence.png)
+- [Docker health check](docs/screenshots/docker-health-check.png)
+- [GitHub Actions workflow](docs/screenshots/github-actions-run.png)
+- [GitHub Actions successful run](docs/screenshots/github-actions-success.png)
+- [Grafana Loki query](docs/screenshots/grafana-loki-query.png)
+- [Nomad allocation](docs/screenshots/nomad-allocation.png)
 
 ## Troubleshooting
 
-If the application does not start, make sure Docker Desktop is running.
+### 1. Docker cannot find the Dockerfile
 
-If port `8080` is already in use, stop the existing container or use another available port.
+**Error:** `Dockerfile: no such file or directory`
 
-If the health check fails, verify that the container is running and that the `/healthz` endpoint returns HTTP 200.
+**Cause:** The Dockerfile is inside the `app/` directory, not the repository root.
 
+**Fix:**
+
+```bash
+docker build -t devops-intern-final:test ./app
+```
+
+### 2. Docker container name is already in use
+
+**Error:** `Conflict. The container name "/devops-test" is already in use`
+
+**Cause:** A previous container with the same name already exists.
+
+**Fix:**
+
+```bash
+docker ps -a
+docker rm -f devops-test
+```
+
+Then run the container again.
+
+### 3. Nomad connection refused
+
+**Error:** `connect: connection refused` at `127.0.0.1:4646`
+
+**Cause:** The Nomad development agent is not running.
+
+**Fix:** Start the agent in a separate terminal:
+
+```bash
+nomad agent -dev
+```
+
+Keep that terminal open and retry the Nomad command from another terminal.
+
+## Known Limitations
+
+- Nomad was tested using a local development agent, not a production cluster.
+- The deployment uses a single application allocation and does not demonstrate multi-node high availability.
+- Monitoring is configured for the local assessment environment.
+- A private GHCR image requires registry authentication before Nomad can pull it.
 
 ## Deployment and Monitoring Status
 
-Nomad deployment and centralized observability have been implemented and verified locally.
+The project includes Nomad deployment and centralized observability configuration.
 
 - Nomad job: `nginx-app`
-- Allocation status: `running`
-- Deployment health: `healthy`
-- NGINX health endpoint: `/healthz`
-- Promtail: Collects Docker container logs
+- Application health endpoint: `/healthz`
+- Promtail: Collects container logs
 - Loki: Stores and serves application logs
 - Grafana: Provides log exploration through Loki
 
-The deployment was tested using a local Nomad development agent. This is a local assessment environment, not a production deployment.
+The deployment and monitoring setup were tested locally. This is an assessment environment, not a production deployment.
 
 ## Project Repository
 
-GitHub Repository:
+[GitHub Repository](https://github.com/Trusha-Manwar/devops-intern-final)
 
-`https://github.com/Trusha-Manwar/devops-intern-final`
-
----
